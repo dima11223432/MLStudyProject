@@ -1,0 +1,11 @@
+# Python dependencies for MLStudyProject.
+# Install with: pip install -r requirements.txt
+numpy>=2.0
+scikit-learn>=1.5
+
+# tkinter is not installable via pip: it ships with Python itself.
+# If `import tkinter` fails, install the system package for your Python:
+#   macOS (Homebrew): brew install python-tk@<major>.<minor>
+#   Debian/Ubuntu:    sudo apt install python3-tk
+#   Fedora:           sudo dnf install python3-tkinter
+# `task setup` does this automatically.

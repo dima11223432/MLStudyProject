@@ -1,0 +1,66 @@
+version: '3'
+
+vars:
+  VENV: .venv
+  PYTHON: '{{.VENV}}/bin/python'
+  PIP: '{{.PYTHON}} -m pip'
+  DATA_DIR: data
+  # Sample dataset used by the `download` task.
+  DATASET_URL: https://raw.githubusercontent.com/scikit-learn/scikit-learn/main/sklearn/datasets/data/iris.csv
+
+tasks:
+  default:
+    desc: List available tasks
+    cmds:
+      - task --list-all
+
+  setup:
+    desc: Create the virtualenv, install dependencies and make sure Tk is available
+    deps: [venv]
+    cmds:
+      - task: tk
+      - '{{.PIP}} install --upgrade pip'
+      - '{{.PIP}} install -r requirements.txt'
+      - '{{.PYTHON}} -c "import numpy, sklearn, tkinter; print(\"numpy\", numpy.__version__); print(\"scikit-learn\", sklearn.__version__); print(\"tkinter\", tkinter.TkVersion)"'
+
+  venv:
+    desc: Create the local virtualenv
+    cmds:
+      - python3 -m venv {{.VENV}}
+    status:
+      - test -x {{.PYTHON}}
+
+  tk:
+    desc: Install Tk bindings for the Python interpreter if missing
+    cmds:
+      - |
+        if {{.PYTHON}} -c "import tkinter" >/dev/null 2>&1; then
+          echo "tkinter is already available."
+          exit 0
+        fi
+        if command -v brew >/dev/null 2>&1; then
+          pyver="$({{.PYTHON}} -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
+          brew install "python-tk@${pyver}"
+        elif command -v apt-get >/dev/null 2>&1; then
+          sudo apt-get update
+          sudo apt-get install -y python3-tk
+        elif command -v dnf >/dev/null 2>&1; then
+          sudo dnf install -y python3-tkinter
+        else
+          echo "Could not install Tk automatically. Install the Tk package for Python manually." >&2
+          exit 1
+        fi
+      - '{{.PYTHON}} -c "import tkinter; print(\"tkinter\", tkinter.TkVersion)"'
+
+  download:
+    desc: Download the sample dataset into data/
+    cmds:
+      - mkdir -p {{.DATA_DIR}}
+      - curl -fL --retry 3 --retry-delay 2 -o {{.DATA_DIR}}/iris.csv {{.DATASET_URL}}
+      - echo "Saved {{.DATA_DIR}}/iris.csv"
+
+  clean:
+    desc: Remove the virtualenv, downloaded data and Python caches
+    cmds:
+      - rm -rf {{.VENV}} {{.DATA_DIR}}
+      - find . -type d -name __pycache__ -prune -exec rm -rf {} +
